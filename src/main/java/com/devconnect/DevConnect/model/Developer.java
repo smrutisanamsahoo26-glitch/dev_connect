@@ -1,5 +1,6 @@
 package com.devconnect.DevConnect.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
@@ -7,55 +8,47 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-
 /**
  * Developer is a JPA entity mapped to the "developers" table.
  * Hibernate will create/manage this table based on our annotations.
  */
 @Entity
 @Table(name = "developers")
-//@IdClass(DeveloperId.class)
+// @IdClass(DeveloperId.class)
 public class Developer {
 
-//    @EmbeddedId
-//    private DeveloperId developerId;
+    // @EmbeddedId
+    // private DeveloperId developerId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "developer_id")
     private Long developerId;
 
-    @Column(name = "name",
-            nullable = false)
+    @Column(name = "name", nullable = false)
     private String name;
 
-    @Column(name = "email",
-            nullable = false,
-            unique = true)
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
 
-    @Column(name = "phone_number",
-            nullable = false,
-            unique = true)
+    @Column(name = "phone_number", nullable = false, unique = true)
     private String phoneNumber;
 
-    @Column(name = "bio",
-            nullable = false)
+    @Column(name = "bio", nullable = false)
     private String bio;
 
     private String city;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(name = "developer_skills",
-            joinColumns = @JoinColumn(name = "developer_id"))
-    private List<String> skills;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "developer_skills", // Join Table Name
+            joinColumns = @JoinColumn(name = "developer_id"), // FK pointing to this(Developer) entity
+            inverseJoinColumns = @JoinColumn(name = "skill_id"))
+    private List<Skill> skills;
 
-    @Column(name = "linkedin_url",
-            unique = true)
+    @Column(name = "linkedin_url", unique = true)
     private String linkedInURL;
 
-    @Column(name = "github_url",
-            unique = true)
+    @Column(name = "github_url", unique = true)
     private String githubInURL;
     private Double yearsOfExperience;
 
@@ -64,6 +57,11 @@ public class Developer {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    // One to Many with projects
+    @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<Project> ownedProjects = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
@@ -75,7 +73,6 @@ public class Developer {
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
-
 
     public Developer() { // Required by JPA — must have no-arg constructor
     }
@@ -130,12 +127,12 @@ public class Developer {
         this.bio = bio;
     }
 
-    public List<String> getSkills() {
+    public List<Skill> getSkills() {
         return skills;
     }
 
     // Is this method safe?
-    public void setSkills(List<String> skills) {
+    public void setSkills(List<Skill> skills) {
         if (this.skills == null) {
             this.skills = new ArrayList<>();
         }
@@ -144,14 +141,14 @@ public class Developer {
 
     }
 
-    public void addSkill(String skill) {
+    public void addSkill(Skill skill) {
         if (skills == null) {
             skills = new ArrayList<>();
         }
         this.skills.add(skill);
     }
 
-    public void addSkills(List<String> skills) {
+    public void addSkills(List<Skill> skills) {
         if (skills == null) {
             this.skills = skills;
         } else {
@@ -209,5 +206,13 @@ public class Developer {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public List<Project> getOwnedProjects() {
+        return ownedProjects;
+    }
+
+    public void setOwnedProjects(List<Project> ownedProjects) {
+        this.ownedProjects = ownedProjects;
     }
 }
